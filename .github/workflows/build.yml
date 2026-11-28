@@ -1,0 +1,36 @@
+name: Build mod
+on: workflow_dispatch
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Locate project (works with the project files OR just the uploaded zip)
+        id: p
+        run: |
+          if [ -f build.gradle ]; then
+            echo "dir=." >> "$GITHUB_OUTPUT"
+          else
+            unzip -q -o ./*.zip -d proj
+            echo "dir=proj/mechmod" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+
+      - name: Build
+        run: gradle build --no-daemon
+        working-directory: ${{ steps.p.outputs.dir }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mechmod-jar
+          path: ${{ steps.p.outputs.dir }}/build/libs/*.jar
